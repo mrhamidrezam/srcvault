@@ -39,7 +39,67 @@ def test_analyze_detects_stack_bloat_secrets_and_db_hints(tmp_path: pathlib.Path
     assert "app.sqlite3" in report.discovered_sqlite_dbs
     assert "fake.db" not in report.discovered_sqlite_dbs
     assert report.detected_db_hints == ("postgresql",)
+    assert report.binary_files >= 1
+    assert int(report.languages["Python"]["code"]) >= 1
     # Ensure credentials never appear in report JSON or summary
     assert "super_secret_pw" not in str(report.to_dict())
     assert "super_secret_pw" not in report.format_summary()
     assert any(p.name == "app.py" for p in included)
+
+
+def test_analyze_counts_loc_comments_blanks_binary_and_minified(tmp_path: pathlib.Path) -> None:
+    (tmp_path / "app.py").write_text(
+        '"""Module docstring.\n'
+        'Second docstring line.\n'
+        '"""\n'
+        "\n"
+        "# Single line comment\n"
+        "def greet(name: str) -> str:\n"
+        "    return f'hello {name}'\n"
+        "\n"
+        "print(greet('srcvault'))\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "ui.css").write_text(
+        "/* Header styles\n"
+        " * continued */\n"
+        "\n"
+        "body { color: #fff; }\n"
+        "/* inline block */\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "index.html").write_text(
+        "<!-- Page root -->\n"
+        "<html>\n"
+        "  <!--\n"
+        "  Multi-line comment\n"
+        "  -->\n"
+        "  <body>ok</body>\n"
+        "</html>\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + b"\x00" * 64)
+    (tmp_path / "bundle.min.js").write_text("var a=1;" * 400 + "\n", encoding="utf-8")
+
+    report, _ = analyze_project(tmp_path)
+
+    py = report.languages["Python"]
+    assert (py["lines"], py["code"], py["comments"], py["blanks"]) == (9, 3, 4, 2)
+
+    css = report.languages["CSS"]
+    assert (css["lines"], css["code"], css["comments"], css["blanks"]) == (5, 1, 3, 1)
+
+    html = report.languages["HTML"]
+    assert (html["lines"], html["code"], html["comments"], html["blanks"]) == (7, 3, 4, 0)
+
+    assert report.binary_files == 1
+    assert "bundle.min.js" in report.minified_files
+    assert report.total_lines == report.code_lines + report.comment_lines + report.blank_lines
+
+    sizes = [int(item["bytes"]) for item in report.largest_files]
+    assert sizes == sorted(sizes, reverse=True)
+    assert report.largest_files[0]["path"] == "bundle.min.js"
+
+    summary = report.format_summary()
+    for token in ("Language", "Code", "Comments", "Blanks", "Total", "Largest", "Binary", "Minified"):
+        assert token in summary

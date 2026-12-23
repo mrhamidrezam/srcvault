@@ -22,7 +22,7 @@ from srcvault.errors import ArchiveError, ConfigError, IntegrityError, UnsafePat
 
 MANIFEST_NAME = "srcvault-manifest.json"
 MANIFEST_SCHEMA_VERSION = "1.0"
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.2.0"
 _REPRODUCIBLE_ZIP_DT = (2026, 1, 1, 0, 0, 0)
 _REPRODUCIBLE_EPOCH = 1_767_225_600  # 2026-01-01T00:00:00Z
 _BACKUP_EXTENSIONS = (".zip", ".tar.gz", ".tar.bz2", ".tar.xz")
@@ -424,6 +424,14 @@ def create_backup(
             "detected_stacks": list(report.detected_stacks),
             "git_commit": None if eff_reproducible else _git_short_commit(root_path),
             "reproducible": eff_reproducible,
+            "code_stats": {
+                "total_lines": report.total_lines,
+                "code_lines": report.code_lines,
+                "comment_lines": report.comment_lines,
+                "blank_lines": report.blank_lines,
+                "binary_files": report.binary_files,
+                "languages": report.languages,
+            },
             "files": dict(sorted(manifest_files.items())),
             "databases": dict(sorted(manifest_dbs.items())),
         }

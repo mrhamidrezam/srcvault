@@ -26,7 +26,7 @@ from srcvault.errors import (
 )
 from srcvault.ignore import DEFAULT_BLOAT_PATTERNS, DEFAULT_SECRET_PATTERNS, IgnoreDecision, IgnoreEngine
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "DEFAULT_BLOAT_PATTERNS",

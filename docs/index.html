@@ -15,7 +15,7 @@
         <span class="brand-mark">SV</span>
         <span>SrcVault</span>
       </a>
-      <span class="ver-pill">v0.1.0</span>
+      <span class="ver-pill">v0.2.0</span>
     </div>
     <nav class="topbar-links">
       <a class="top-link hide-sm" href="https://pypi.org/project/srcvault/" target="_blank" rel="noopener">PyPI</a>
@@ -40,6 +40,7 @@
       <div class="nav-group">
         <div class="nav-label">Core Engine</div>
         <ul class="nav-list">
+          <li class="nav-item"><a class="nav-link" href="#analyzer">Code Metrics &amp; Analyzer</a></li>
           <li class="nav-item"><a class="nav-link" href="#ignore-rules">Gitignore &amp; Secret Guard</a></li>
           <li class="nav-item"><a class="nav-link" href="#databases">Database Adapters</a></li>
           <li class="nav-item"><a class="nav-link" href="#manifest">Manifest &amp; Safe Restore</a></li>
@@ -187,6 +188,43 @@ srcvault --version</code></pre>
         </div>
       </section>
 
+      <section id="analyzer" class="doc-section">
+        <h2>Code Metrics &amp; Analyzer</h2>
+        <p>
+          Inspired by <code>tokei</code>, <code>scc</code>, and <code>cloc</code>, <code>srcvault analyze</code>
+          inspects your source tree before archiving — reporting per-language <strong>Files</strong>,
+          <strong>Lines</strong>, <strong>Code (SLOC)</strong>, <strong>Comments</strong>, <strong>Blanks</strong>,
+          and percentage <strong>Share</strong>, alongside stack detection, bloat savings, SQLite discovery, and top largest files.
+        </p>
+        <ul>
+          <li><strong>Binary &amp; Minified Guards</strong>: Sniffs null bytes (<code>\x00</code>) in the first 8 KB to skip binary assets from line counts, and detects <code>.min.js</code> / <code>.min.css</code> or ultra-long single-line bundles so minified artifacts never skew metrics.</li>
+          <li><strong>Comment-Aware Parsing</strong>: Handles single-line comments (<code>#</code>, <code>//</code>, <code>--</code>, <code>;</code>), block comments (<code>/* */</code>, <code>&lt;!-- --&gt;</code>, Lua <code>--[[ ]]</code>), and Python docstrings (<code>&quot;&quot;&quot;</code> / <code>&#39;&#39;&#39;</code>).</li>
+          <li><strong>Manifest Integration</strong>: Embeds the <code>code_stats</code> summary directly inside <code>srcvault-manifest.json</code> for every archive.</li>
+        </ul>
+        <div class="code-wrap">
+          <div class="code-head"><span>srcvault analyze .</span><button class="copy-btn" data-copy="codeAnalyzeOut">Copy</button></div>
+          <pre><code id="codeAnalyzeOut">Project : srcvault (./srcvault)
+Stacks  : Python
+Source  : 26 files (141.8 KB) — 4,150 lines (3,461 code, 84 comments, 605 blanks)
+Excluded: 86 files (356.5 KB) — 71.5% bloat skipped
+Largest : src/srcvault/archiver.py (23.8 KB, 662 ln), src/srcvault/analyzer.py (23.8 KB, 697 ln), docs/index.html (18.0 KB, 334 ln)
+
+Language            Files     Lines      Code  Comments   Blanks    Share
+--------------------------------------------------------------------------
+Python                 16     2,798     2,301        71      426    66.5%
+CSS                     1       560       485         8       67    14.0%
+HTML                    1       334       300         0       34     8.7%
+JavaScript              1       146       130         5       11     3.8%
+Markdown                1       142        99         0       43     2.9%
+YAML                    2        72        58         0       14     1.7%
+TOML                    1        63        57         0        6     1.6%
+License                 1        21        17         0        4     0.5%
+Other                   2        14        14         0        0     0.4%
+--------------------------------------------------------------------------
+Total                  26     4,150     3,461        84      605   100.0%</code></pre>
+        </div>
+      </section>
+
       <section id="ignore-rules" class="doc-section">
         <h2>Gitignore &amp; Secret Guard</h2>
         <p>SrcVault layers ignore rules in Git's exact last-match-wins order:</p>
@@ -273,7 +311,7 @@ keep = 7</code></pre>
               <tr><th>Command</th><th>Purpose</th><th>Key Flags</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>srcvault analyze [path]</code></td><td>Inspect stacks, file counts, bloat %, secrets, SQLite DBs</td><td><code>--json</code>, <code>--ignore</code>, <code>--include-secrets</code></td></tr>
+              <tr><td><code>srcvault analyze [path]</code></td><td>Inspect stacks, LOC/code/comment/blank metrics, bloat %, secrets, SQLite DBs</td><td><code>--json</code>, <code>--ignore</code>, <code>--include-secrets</code></td></tr>
               <tr><td><code>srcvault backup [path]</code></td><td>Build clean source archive (+ optional DB dumps)</td><td><code>-o</code>, <code>--format</code>, <code>--level</code>, <code>--with-sqlite</code>, <code>--db</code>, <code>--reproducible</code>, <code>--dry-run</code></td></tr>
               <tr><td><code>srcvault verify &lt;archive&gt;</code></td><td>Check every member against <code>srcvault-manifest.json</code></td><td><code>--json</code></td></tr>
               <tr><td><code>srcvault restore &lt;archive&gt; &lt;dest&gt;</code></td><td>Safely extract with integrity &amp; Zip-Slip checks</td><td><code>--no-verify</code>, <code>--include-manifest</code></td></tr>
@@ -320,7 +358,7 @@ prune_backups("./backups", prefix="release", keep=7)</code></pre>
       </section>
 
       <footer class="footer">
-        <span>SrcVault v0.1.0 &middot; MIT License &copy; 2026 Hamidreza Moghaddam Kohi</span>
+        <span>SrcVault v0.2.0 &middot; MIT License &copy; 2026 Hamidreza Moghaddam Kohi</span>
         <span>
           <a href="https://github.com/mrhamidrezam/srcvault">GitHub</a> &middot;
           <a href="https://hamidrezamoghaddam.ir">hamidrezamoghaddam.ir</a>

@@ -27,7 +27,7 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 def test_cli_version() -> None:
     proc = _run_cli("--version")
     assert proc.returncode == 0
-    assert "srcvault 0.1.0" in proc.stdout
+    assert "srcvault 0.2.0" in proc.stdout
 
 
 def test_cli_analyze_backup_verify_restore_prune(tmp_path: pathlib.Path) -> None:
@@ -42,6 +42,13 @@ def test_cli_analyze_backup_verify_restore_prune(tmp_path: pathlib.Path) -> None
     an_data = json.loads(an.stdout)
     assert an_data["included_files"] == 1
     assert an_data["excluded_files"] == 1
+    assert an_data["code_lines"] == 1
+    assert "Python" in an_data["languages"]
+
+    an_txt = _run_cli("analyze", str(proj))
+    assert an_txt.returncode == 0
+    assert "Language" in an_txt.stdout
+    assert "Python" in an_txt.stdout
 
     backups_dir = tmp_path / "backups"
     backups_dir.mkdir()

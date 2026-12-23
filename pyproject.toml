@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "srcvault"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency gitignore-aware project analyzer, clean source archiver (.zip/.tar.gz), database backup engine (SQLite/PostgreSQL/MySQL/MongoDB) & SHA-256 manifest verifier for Python 3.12+."
 readme = "README.md"
 requires-python = ">=3.12"

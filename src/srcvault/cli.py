@@ -11,7 +11,7 @@ from srcvault.archiver import create_backup, prune_backups, restore_archive, ver
 from srcvault.config import SUPPORTED_FORMATS
 from srcvault.errors import SrcVaultError
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def build_parser() -> argparse.ArgumentParser:
