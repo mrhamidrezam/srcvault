@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SrcVault Docs — Gitignore-Aware Source &amp; Database Backup Engine</title>
+  <meta name="description" content="Official documentation for SrcVault: zero-dependency Python 3.12+ project analyzer, clean source archiver, database backup engine (SQLite, PostgreSQL, MySQL, MongoDB), and SHA-256 manifest verifier." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <button id="menuBtn" class="menu-btn" aria-label="Toggle navigation">&#9776;</button>
+      <a class="brand" href="#overview">
+        <span class="brand-mark">SV</span>
+        <span>SrcVault</span>
+      </a>
+      <span class="ver-pill">v0.1.0</span>
+    </div>
+    <nav class="topbar-links">
+      <a class="top-link hide-sm" href="https://pypi.org/project/srcvault/" target="_blank" rel="noopener">PyPI</a>
+      <a class="top-link primary" href="https://github.com/mrhamidrezam/srcvault" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar">
+      <input id="navSearch" class="search-box" type="search" placeholder="Filter sections..." aria-label="Filter documentation sections" />
+
+      <div class="nav-group">
+        <div class="nav-label">Getting Started</div>
+        <ul class="nav-list">
+          <li class="nav-item"><a class="nav-link active" href="#overview">Overview</a></li>
+          <li class="nav-item"><a class="nav-link" href="#architecture">Architecture</a></li>
+          <li class="nav-item"><a class="nav-link" href="#install">Installation</a></li>
+          <li class="nav-item"><a class="nav-link" href="#builder">Interactive Builder</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Core Engine</div>
+        <ul class="nav-list">
+          <li class="nav-item"><a class="nav-link" href="#ignore-rules">Gitignore &amp; Secret Guard</a></li>
+          <li class="nav-item"><a class="nav-link" href="#databases">Database Adapters</a></li>
+          <li class="nav-item"><a class="nav-link" href="#manifest">Manifest &amp; Safe Restore</a></li>
+          <li class="nav-item"><a class="nav-link" href="#config">srcvault.toml Config</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Reference</div>
+        <ul class="nav-list">
+          <li class="nav-item"><a class="nav-link" href="#cli">CLI Reference</a></li>
+          <li class="nav-item"><a class="nav-link" href="#python-api">Python API</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="overview" class="hero doc-section" style="border-bottom: 1px solid var(--border);">
+        <div class="hero-kicker">PYTHON 3.12+ &middot; ZERO DEPENDENCIES &middot; MIT LICENSE</div>
+        <h1>GitHub-standard project backups, minus the bloat.</h1>
+        <p>
+          <strong>SrcVault</strong> analyzes your codebase, strips <code>node_modules</code>, <code>.venv</code>,
+          <code>vendor</code>, build artifacts, and leaked secrets using a native <code>.gitignore</code> engine,
+          bundles optional live database dumps, and seals everything with a SHA-256 integrity manifest.
+        </p>
+        <div class="hero-stats">
+          <div class="stat-box"><div class="stat-val">0 deps</div><div class="stat-lbl">Pure Python stdlib</div></div>
+          <div class="stat-box"><div class="stat-val">4 formats</div><div class="stat-lbl">zip, tar.gz/bz2/xz</div></div>
+          <div class="stat-box"><div class="stat-val">4 DB engines</div><div class="stat-lbl">SQLite, PG, MySQL, Mongo</div></div>
+          <div class="stat-box"><div class="stat-val">SHA-256</div><div class="stat-lbl">Manifest + Zip-Slip guard</div></div>
+        </div>
+      </div>
+
+      <section id="architecture" class="doc-section">
+        <h2>Architecture</h2>
+        <p>
+          Every backup flows through four deterministic stages. Source trees are scanned with nested
+          <code>.gitignore</code> semantics, sensitive credentials are excluded by default, optional databases
+          are dumped via native hot-backup APIs or password-via-env CLI adapters, and the final archive embeds
+          <code>srcvault-manifest.json</code>.
+        </p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 820 155" width="100%" height="155" role="img" aria-label="SrcVault architecture pipeline">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+            </defs>
+            <rect x="8" y="32" width="168" height="84" rx="8" fill="#0c121d" stroke="#1e293b" stroke-width="1.5"/>
+            <text x="92" y="64" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700" font-family="system-ui">Project Tree</text>
+            <text x="92" y="84" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">src/, .gitignore,</text>
+            <text x="92" y="100" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">srcvault.toml</text>
+
+            <line x1="176" y1="74" x2="210" y2="74" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="214" y="32" width="180" height="84" rx="8" fill="#0c121d" stroke="#10b981" stroke-width="1.5"/>
+            <text x="304" y="64" text-anchor="middle" fill="#10b981" font-size="13" font-weight="700" font-family="system-ui">Ignore &amp; Analyzer</text>
+            <text x="304" y="84" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">bloat + secret guard</text>
+            <text x="304" y="100" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">stack &amp; SQLite scan</text>
+
+            <line x1="394" y1="74" x2="428" y2="74" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="432" y="32" width="176" height="84" rx="8" fill="#0c121d" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="520" y="64" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700" font-family="system-ui">DB Adapters</text>
+            <text x="520" y="84" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">sqlite3.backup()</text>
+            <text x="520" y="100" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">pg / mysql / mongo</text>
+
+            <line x1="608" y1="74" x2="642" y2="74" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="646" y="32" width="166" height="84" rx="8" fill="#071f17" stroke="#10b981" stroke-width="1.5"/>
+            <text x="729" y="64" text-anchor="middle" fill="#ecfdf5" font-size="13" font-weight="700" font-family="system-ui">Sealed Archive</text>
+            <text x="729" y="84" text-anchor="middle" fill="#a7f3d0" font-size="11" font-family="monospace">.zip / .tar.*</text>
+            <text x="729" y="100" text-anchor="middle" fill="#a7f3d0" font-size="11" font-family="monospace">+ SHA-256 manifest</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="install" class="doc-section">
+        <h2>Installation</h2>
+        <p>Requires Python <code>&gt;= 3.12</code>. Zero third-party packages are installed.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>shell</span><button class="copy-btn" data-copy="codeInstall">Copy</button></div>
+          <pre><code id="codeInstall">pip install srcvault
+
+# Verify installation
+srcvault --version</code></pre>
+        </div>
+      </section>
+
+      <section id="builder" class="doc-section">
+        <h2>Interactive Command &amp; Config Builder</h2>
+        <p>Tune your backup flags below to generate a ready-to-run CLI command and matching <code>srcvault.toml</code> file.</p>
+        <div class="builder-card">
+          <div class="builder-grid">
+            <div class="field">
+              <label for="bPath">Project Directory</label>
+              <input id="bPath" type="text" value="." />
+            </div>
+            <div class="field">
+              <label for="bOut">Output Path (optional)</label>
+              <input id="bOut" type="text" placeholder="./backups/app.zip" />
+            </div>
+            <div class="field">
+              <label for="bFmt">Archive Format</label>
+              <select id="bFmt">
+                <option value="zip">zip (DEFLATE)</option>
+                <option value="tar.gz">tar.gz</option>
+                <option value="tar.bz2">tar.bz2</option>
+                <option value="tar.xz">tar.xz</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bLevel">Compression Level (0–9)</label>
+              <input id="bLevel" type="number" min="0" max="9" value="6" />
+            </div>
+            <div class="field">
+              <label for="bDb">Database URI (optional)</label>
+              <input id="bDb" type="text" placeholder="postgresql://user:pass@localhost/app" />
+            </div>
+            <div class="field">
+              <label for="bIgnore">Extra Ignores (comma-separated)</label>
+              <input id="bIgnore" type="text" placeholder="uploads/, *.bak" />
+            </div>
+            <div class="field">
+              <label for="bKeep">Retention Keep Count</label>
+              <input id="bKeep" type="number" min="0" max="365" value="7" />
+            </div>
+          </div>
+
+          <div class="checks-row">
+            <label class="check-lbl"><input id="bSqlite" type="checkbox" checked /> Auto hot-backup SQLite DBs</label>
+            <label class="check-lbl"><input id="bRepro" type="checkbox" /> Reproducible SHA-256 build</label>
+            <label class="check-lbl"><input id="bSecrets" type="checkbox" /> Include secrets (<code>.env</code> / keys)</label>
+            <label class="check-lbl"><input id="bDryRun" type="checkbox" /> Dry-run preview</label>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head"><span>Generated CLI Command</span><button class="copy-btn" data-copy="builderCliOutput">Copy</button></div>
+            <pre><code id="builderCliOutput"></code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>srcvault.toml</span><button class="copy-btn" data-copy="builderTomlOutput">Copy</button></div>
+            <pre><code id="builderTomlOutput"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="ignore-rules" class="doc-section">
+        <h2>Gitignore &amp; Secret Guard</h2>
+        <p>SrcVault layers ignore rules in Git's exact last-match-wins order:</p>
+        <ol>
+          <li><strong>Built-in Bloat Profile</strong> (disable with <code>--no-default-ignores</code>): excludes <code>.git/</code>, <code>node_modules/</code>, <code>.venv/</code>, <code>venv/</code>, <code>__pycache__/</code>, <code>vendor/</code>, <code>target/</code>, <code>.next/</code>, <code>dist/</code>, <code>build/</code>, caches, and OS junk.</li>
+          <li><strong>Repository Ignore Files</strong>: root and nested <code>.gitignore</code> files plus <code>.git/info/exclude</code>.</li>
+          <li><strong>Custom Rules</strong>: <code>.srcvaultignore</code> and CLI <code>--ignore</code> / <code>--include</code> flags.</li>
+          <li><strong>Built-in Secret Guard</strong> (enabled by default): excludes <code>.env</code>, <code>.env.*</code>, <code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>id_rsa</code>, <code>id_ed25519</code>, and credential JSON files while preserving <code>.env.example</code>, <code>.env.sample</code>, and <code>.env.template</code>.</li>
+        </ol>
+        <div class="callout emerald">
+          When scanning <code>.env</code> for database hints, <code>analyze_project()</code> only reads driver/scheme names (e.g. <code>postgresql</code>, <code>mysql</code>) and never reads or logs credentials.
+        </div>
+      </section>
+
+      <section id="databases" class="doc-section">
+        <h2>Database Adapters</h2>
+        <p>All database dumps are placed cleanly under <code>_databases/</code> inside the archive and checksummed in <code>srcvault-manifest.json</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Engine</th><th>URI Scheme</th><th>Mechanism</th><th>Password Safety</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>SQLite</strong></td><td><code>sqlite:///path/to/app.db</code></td><td>Stdlib <code>sqlite3.Connection.backup()</code> (WAL-safe hot backup)</td><td>Local file read-only URI</td></tr>
+              <tr><td><strong>PostgreSQL</strong></td><td><code>postgresql://user:pass@host/db</code></td><td><code>pg_dump --no-owner --no-privileges</code></td><td>Passed via <code>PGPASSWORD</code> env var</td></tr>
+              <tr><td><strong>MySQL / MariaDB</strong></td><td><code>mysql://user:pass@host/db</code></td><td><code>mysqldump</code> / <code>mariadb-dump --single-transaction</code></td><td>Passed via <code>MYSQL_PWD</code> env var</td></tr>
+              <tr><td><strong>MongoDB</strong></td><td><code>mongodb://host/db</code></td><td><code>mongodump --archive=... --gzip</code></td><td>Redacted in logs &amp; manifest</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="manifest" class="doc-section">
+        <h2>Manifest Verification &amp; Safe Restore</h2>
+        <p>Every archive contains <code>srcvault-manifest.json</code> recording every file's byte length and SHA-256 hash, project stacks, optional git commit SHA, and database dump hashes.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>shell</span><button class="copy-btn" data-copy="codeVerify">Copy</button></div>
+          <pre><code id="codeVerify"># Verify every file &amp; database checksum
+srcvault verify backups/my_app_backup.zip
+
+# Safely restore (verifies SHA-256 first &amp; blocks Zip-Slip / Tar-Slip escapes)
+srcvault restore backups/my_app_backup.zip ./restored_app
+
+# Retain only the 7 newest backups
+srcvault prune ./backups --prefix my_app_ --keep 7</code></pre>
+        </div>
+        <div class="callout">
+          <code>restore_archive()</code> rejects absolute paths, <code>..</code> traversal sequences, Windows drive prefixes, and Unix symlink/hardlink entries that could escape the destination directory.
+        </div>
+      </section>
+
+      <section id="config" class="doc-section">
+        <h2>srcvault.toml Configuration</h2>
+        <p>Place an optional <code>srcvault.toml</code> in your project root (parsed via stdlib <code>tomllib</code>). CLI flags always override config values.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>srcvault.toml</span><button class="copy-btn" data-copy="codeToml">Copy</button></div>
+          <pre><code id="codeToml">[backup]
+format = "zip"
+compression_level = 6
+reproducible = false
+output = "../backups/webapp.zip"
+
+[ignore]
+default_bloat = true
+respect_gitignore = true
+exclude_secrets = true
+exclude = ["uploads/", "tmp_exports/"]
+include = ["!.env.production.example"]
+
+[databases]
+include_sqlite = true
+uris = []
+
+[retention]
+keep = 7</code></pre>
+        </div>
+      </section>
+
+      <section id="cli" class="doc-section">
+        <h2>CLI Reference</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Command</th><th>Purpose</th><th>Key Flags</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>srcvault analyze [path]</code></td><td>Inspect stacks, file counts, bloat %, secrets, SQLite DBs</td><td><code>--json</code>, <code>--ignore</code>, <code>--include-secrets</code></td></tr>
+              <tr><td><code>srcvault backup [path]</code></td><td>Build clean source archive (+ optional DB dumps)</td><td><code>-o</code>, <code>--format</code>, <code>--level</code>, <code>--with-sqlite</code>, <code>--db</code>, <code>--reproducible</code>, <code>--dry-run</code></td></tr>
+              <tr><td><code>srcvault verify &lt;archive&gt;</code></td><td>Check every member against <code>srcvault-manifest.json</code></td><td><code>--json</code></td></tr>
+              <tr><td><code>srcvault restore &lt;archive&gt; &lt;dest&gt;</code></td><td>Safely extract with integrity &amp; Zip-Slip checks</td><td><code>--no-verify</code>, <code>--include-manifest</code></td></tr>
+              <tr><td><code>srcvault prune &lt;dir&gt;</code></td><td>Keep newest N backups, remove older ones</td><td><code>--prefix</code>, <code>--keep</code>, <code>--dry-run</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="python-api" class="doc-section">
+        <h2>Python API</h2>
+        <div class="code-wrap">
+          <div class="code-head"><span>python</span><button class="copy-btn" data-copy="codePyApi">Copy</button></div>
+          <pre><code id="codePyApi">from srcvault import (
+    analyze_project,
+    create_backup,
+    verify_archive,
+    restore_archive,
+    prune_backups,
+)
+
+# 1. Analyze bloat &amp; detect stack / SQLite databases
+report, source_files = analyze_project(".")
+print(report.format_summary())
+
+# 2. Build a clean, reproducible ZIP backup with SQLite hot-backup
+backup = create_backup(
+    ".",
+    output="./backups/release.zip",
+    format="zip",
+    include_sqlite=True,
+    reproducible=True,
+)
+print(backup.archive_sha256, backup.saved_percent)
+
+# 3. Verify integrity &amp; restore safely
+check = verify_archive(backup.archive_path)
+assert check.valid
+restore_archive(backup.archive_path, "./restored")
+
+# 4. Prune old archives
+prune_backups("./backups", prefix="release", keep=7)</code></pre>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>SrcVault v0.1.0 &middot; MIT License &copy; 2026 Hamidreza Moghaddam Kohi</span>
+        <span>
+          <a href="https://github.com/mrhamidrezam/srcvault">GitHub</a> &middot;
+          <a href="https://hamidrezamoghaddam.ir">hamidrezamoghaddam.ir</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

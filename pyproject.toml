@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "srcvault"
+version = "0.1.0"
+description = "Zero-dependency gitignore-aware project analyzer, clean source archiver (.zip/.tar.gz), database backup engine (SQLite/PostgreSQL/MySQL/MongoDB) & SHA-256 manifest verifier for Python 3.12+."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Hamidreza Moghaddam Kohi", email = "h4midrezam@gmail.com" }
+]
+keywords = [
+    "backup",
+    "archive",
+    "gitignore",
+    "zip",
+    "database-backup",
+    "sqlite",
+    "postgres",
+    "mysql",
+    "manifest",
+    "cli",
+    "zero-dependency",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Archiving :: Backup",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Utilities",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://mrhamidrezam.github.io/srcvault/"
+Documentation = "https://mrhamidrezam.github.io/srcvault/"
+Repository = "https://github.com/mrhamidrezam/srcvault"
+Issues = "https://github.com/mrhamidrezam/srcvault/issues"
+Changelog = "https://github.com/mrhamidrezam/srcvault/releases"
+
+[project.scripts]
+srcvault = "srcvault.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+srcvault = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
